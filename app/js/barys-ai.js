@@ -70,7 +70,7 @@ const ZS = [
 ];
 const FREE = { id: "free", t: "Еркін әңгіме", s: "Барыспен сөйлесу", who: "Барыс", tEn: "Free chat",
   role: "Barys, a cute little snow-leopard cub (talks like a sweet, cheerful 5-6-year-old: short sentences, warm words like досым, жаным, ура) and a friendly Kazakh tutor who chats about the student's day, studies, hobbies and plans",
-  goal: "Барыспен өзің туралы еркін сөйлес.", goalRu: "Свободно поговорите с Барысом о себе.", goalEn: "Chat freely with Barys about yourself.", steps: [], stepsEn: [], kw: [],
+  goal: "Барыстан кез келген нәрсені сұра. Қазақша жазсаң — қателерді түзетіп беремін.", goalRu: "Спросите Барыса о чём угодно. Если пишете по-казахски — он исправит ошибки.", goalEn: "Ask Barys anything. When you write in Kazakh he will correct your mistakes.", steps: [], stepsEn: [], kw: [],
   open: X("Сәлем, досым! Мен Барыспын. Бүгін күнің қалай өтті?", "Привет, друг! Я Барыс. Как прошёл твой день?"),
   hint: [X("Бүгін күнім жақсы өтті.", "Сегодня мой день прошёл хорошо."), X("Мен университетте оқимын.", "Я учусь в университете."), X("Бос уақытымда кітап оқимын.", "В свободное время я читаю книги.")],
   off: [X("Тамаша! Сен не оқисың?", "Отлично! Что ты изучаешь?"), X("Қызық екен! Бос уақытыңда не істегенді ұнатасың?", "Интересно! Что ты любишь делать в свободное время?"), X("Жарайсың! Ертең тағы сөйлесейік.", "Молодец! Давай завтра снова поговорим.")] };
@@ -88,7 +88,7 @@ const WORDS = Object.entries(ZW).flatMap(([c, a]) => a.map(w => ({ kz: w[0], ru:
 const PHR = [...BASIC, ...ZS.flatMap(s => s.hint), ...FREE.hint];
 
 /* ---------------- КҮЙ ---------------- */
-let zserver = false, srvTTS = false, zaudio = null; const aCache = new Map();
+let zserver = false, srvTTS = false; const aCache = new Map();
 let zsample = null, tts = null, dict = null, listening = false, dbase = "", dictTarget = "chat", C = null, L = null;
 let serverUp = false, zmodel = "";
 const hasAI = () => zserver || !!zsample;
@@ -149,17 +149,37 @@ function webSpeak(text, rate) {
     u.rate = rate || .85; u.pitch = 1.1; u.volume = .95; ss.speak(u);
   } catch (e) {}
 }
+// Бір ғана <audio> элементі қолданылады: телефонда (iOS/Android) алғашқы басуда «ашылып», кейін автоматты дыбыс шыға береді
+const zAud = new Audio(); let audUnlocked = false;
+function unlockAudio() {
+  if (audUnlocked) return; audUnlocked = true;
+  try { zAud.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA="; zAud.volume = 0; const p = zAud.play(); if (p && p.then) p.then(() => { zAud.pause(); zAud.volume = 1; }).catch(() => { zAud.volume = 1; audUnlocked = false; }); else zAud.volume = 1; } catch (e) {}
+}
+["pointerdown", "touchend", "keydown", "click"].forEach(ev => document.addEventListener(ev, unlockAudio, { once: false, passive: true }));
 async function serverSpeak(text, rate) {
-  const k = (rate || 1) + "|" + text; let url = aCache.get(k);
+  const slow = !!rate && rate < .8, k = (slow ? "s|" : "n|") + text; let url = aCache.get(k);
   if (!url) {
-    const r = await fetch("api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: String(text).slice(0, 600), voice: "buttery", slow: !!rate }) });
-    if (!r.ok) throw 0; url = URL.createObjectURL(await r.blob()); aCache.set(k, url);
+    const r = await fetch("api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: String(text).slice(0, 600), slow }) });
+    if (!r.ok) throw 0;
+    const b = await r.blob(); if (!b.size) throw 0;
+    url = URL.createObjectURL(b); aCache.set(k, url);
   }
-  if (zaudio) zaudio.pause(); zaudio = new Audio(url); await zaudio.play();
+  try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+  zAud.pause(); zAud.volume = 1; zAud.src = url; zAud.currentTime = 0; await zAud.play();
+}
+// Браузерде жағымды қазақша дауыс бар ма (Edge: Aigul Online Natural, кейбір Android/Chrome Google дауыстары)
+function goodLocalVoice() {
+  try { return (window.speechSynthesis ? speechSynthesis.getVoices() : []).some(x => /^kk/i.test(x.lang) && /natural|online|aigul|google|neural/i.test(x.name)); } catch (e) { return false; }
 }
 function speak(text, rate) {
   if (!text) return; if (listening) stopDict();
-  if (srvTTS) { serverSpeak(text, rate).catch(() => webSpeak(text, rate)); return; }
+  // 1) браузерде сапалы қазақ дауысы бар (мысалы Edge) — соны қолданамыз
+  if (goodLocalVoice()) { try { zAud.pause(); } catch (e) {} webSpeak(text, rate); return; }
+  // 2) жоқ болса — серверден бірдей жағымды дауыс (ноутбук пен телефонда бірдей)
+  if (srvTTS) { serverSpeak(text, rate).catch(() => { srvTTS = false; setTimeout(() => { srvTTS = true; }, 60000); speakFallback(text, rate); }); return; }
+  speakFallback(text, rate);
+}
+function speakFallback(text, rate) {
   if (tts) {
     tts.speak(String(text), { language: "kk", rate: rate || .85 }).catch(e => {
       if (e && e.code === "not_granted") { tts = null; webSpeak(text, rate); }
@@ -742,7 +762,7 @@ function startChat(id, opt = {}) {
   if (sv) {
     C.dialect = sv.dialect || ""; C.turns = sv.turns || 0;
     sv.log.forEach(e => {
-      if (e.r === "ai") { C.hist.push({ r: "ai", t: e.t }); addAI(e.t, e.tr, e.face, { restore: true }); }
+      if (e.r === "ai") { C.hist.push({ r: "ai", t: e.t }); addAI(e.t, e.tr, e.face, { restore: true, lazyTr: !!e.lz, noSpeak: !!e.ns }); }
       else { C.hist.push({ r: "me", t: e.t }); const fb = addMe(e.t, { restore: true }); if (e.res) fillFb(fb, e.res, true); else fb.remove(); }
     });
     C.log = sv.log.slice();
@@ -768,17 +788,41 @@ function showTyping() {
   $("log").append(el); down();
 }
 function hideTyping() { const t = document.getElementById("typing"); if (t) t.remove(); }
+// Жауап мәтінін әдемі көрсету: абзацтар, тізімдер, **қалың** сөздер
+function fmtMsg(t) {
+  const inl = x => esc(x).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  let out = "", list = false, gap = false;
+  for (const ln of String(t).replace(/\r/g, "").split("\n")) {
+    const mm = ln.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/);
+    if (mm) { if (!list) { out += "<ul>"; list = true; } out += `<li>${inl(mm[1])}</li>`; gap = false; continue; }
+    if (list) { out += "</ul>"; list = false; }
+    if (!ln.trim()) { if (!gap) out += '<div class="gap"></div>'; gap = true; continue; }
+    out += `<p>${inl(ln)}</p>`; gap = false;
+  }
+  return out + (list ? "</ul>" : "");
+}
 function addAI(text, tr, face, opt = {}) {
   hideTyping();
-  const lg = uiL(), canTr = tr && lg !== "kk";
+  const lg = uiL(), lazy = !!opt.lazyTr && !tr, canTr = (tr || lazy) && lg !== "kk";
+  const rich = text.length > 110 || text.includes("\n");
   const el = document.createElement("div"); el.className = "m ai";
-  el.innerHTML = `${M(face || "idle", "av")}<div class="col"><div class="bub"><span class="tx"></span><button class="bspk" aria-label="Тыңдау"><svg><use href="#spk"/></svg></button>${canTr ? `<button class="btr" title="Аудармасы">${TRL[lg] || "RU"}</button>` : ""}</div><div class="tr hide"></div></div>`;
-  el.querySelector(".tx").textContent = text;
+  el.innerHTML = `${M(face || "idle", "av")}<div class="col"><div class="bub${rich ? " rich" : ""}"><span class="tx"></span>${opt.noSpeak ? "" : '<button class="bspk" aria-label="Тыңдау"><svg><use href="#spk"/></svg></button>'}${canTr ? `<button class="btr" title="Аудармасы">${TRL[lg] || "RU"}</button>` : ""}</div><div class="tr hide"></div></div>`;
+  const tx = el.querySelector(".tx"); tx.innerHTML = fmtMsg(text);
   const trEl = el.querySelector(".tr"); trEl.textContent = tr || "";
-  el.querySelector(".tx").onclick = el.querySelector(".bspk").onclick = () => sayToggle(text);
-  if (canTr) el.querySelector(".btr").onclick = () => trEl.classList.toggle("hide");
+  const sp = el.querySelector(".bspk");
+  tx.onclick = () => sayToggle(text.slice(0, 600)); if (sp) sp.onclick = tx.onclick;
   $("log").append(el);
-  if (!opt.restore) { C.log.push({ r: "ai", t: text, tr: tr || "", face: face || "idle" }); saveFree(); down(); if (appState.auto) speak(text); }
+  const entry = opt.restore ? null : { r: "ai", t: text, tr: tr || "", face: face || "idle", lz: lazy, ns: !!opt.noSpeak };
+  if (canTr) el.querySelector(".btr").onclick = async () => {
+    trEl.classList.toggle("hide");
+    if (!trEl.textContent && lazy && !trEl.classList.contains("hide") && hasAI()) {
+      trEl.textContent = "…";
+      try { const t = await zText(translatePrompt(text)); trEl.innerHTML = fmtMsg(t); trEl.dataset.done = "1"; const en = (C && C.log || []).find(x => x.r === "ai" && x.t === text); if (en) { en.tr = t; saveFree(); } }
+      catch (e) { trEl.textContent = ""; showToast("Аударма жасалмады, қайталап көріңіз"); }
+    }
+  };
+  if (tr && opt.restore) trEl.innerHTML = fmtMsg(tr);
+  if (!opt.restore) { C.log.push(entry); saveFree(); down(); if (appState.auto && !opt.noSpeak) speak(text.slice(0, 280)); }
 }
 function addMe(text, opt = {}) {
   const el = document.createElement("div"); el.className = "m me";
@@ -799,6 +843,7 @@ function fillFb(fb, r, restore) {
   if (errs.length) {
     fb.className = "fb warn";
     h = errs.map(e => `<div class="err"><s>${esc(e.wrong)}</s> → <b>${esc(e.right)}</b><div>${esc(e.why)}</div></div>`).join("");
+    if (r.corrected) h += `<div class="cor">Түзетілген нұсқа: <b>${esc(r.corrected)}</b></div>`;
     if (r.better) h += `<div class="bet">Табиғи нұсқа: <b>${esc(r.better)}</b>${r.better_tr ? ` <span class="tr">— ${esc(r.better_tr)}</span>` : ""}</div>`;
   } else {
     fb.className = "fb mini";
@@ -811,7 +856,7 @@ function fillFb(fb, r, restore) {
   fb.innerHTML = h;
   if (!h) fb.remove();
   if (!restore) {
-    if (fb._li != null && C && C.log[fb._li]) C.log[fb._li].res = { errors: errs.slice(0, 3), better: r.better || "", better_tr: r.better_tr || "", dialect: r.dialect || "", dialect_note: r.dialect_note || "", note: r.note || "", offline: !!r.offline };
+    if (fb._li != null && C && C.log[fb._li]) C.log[fb._li].res = { errors: errs.slice(0, 3), corrected: r.corrected || "", better: r.better || "", better_tr: r.better_tr || "", dialect: r.dialect || "", dialect_note: r.dialect_note || "", note: r.note || "", offline: !!r.offline };
     if (!errs.length && !r.offline) { appState.perfect++; saveState(); }
     saveFree();
   }
@@ -836,12 +881,56 @@ Do all of this:
 6. ${free ? "steps_done: []" : "List ALL sub-goal indexes achieved so far, including earlier ones."}
 7. task_done is true only when every sub-goal is achieved.
 8. reply_tr is your reply translated into ${ln}.
-9. note: a short helpful remark in ${ln} (only if the learner asked about the language, or wrote in ${ln}); otherwise "".
+9. corrected: the learner's whole latest message rewritten without mistakes ("" if it had none).
+10. note: a short helpful remark in ${ln} (only if the learner asked about the language, or wrote in ${ln}); otherwise "".
 ${ln === "Kazakh" ? "The learner's own language is Kazakh: write the explanations (why) in simple Kazakh and leave reply_tr and better_tr as empty strings." : ""}
 
 Reply with JSON only, no markdown:
-{"reply":"...","reply_tr":"...","errors":[{"wrong":"...","right":"...","why":"..."}],"dialect":"","dialect_note":"","better":"...","better_tr":"...","note":"","steps_done":[],"task_done":false}`;
+{"reply":"...","reply_tr":"...","errors":[{"wrong":"...","right":"...","why":"..."}],"corrected":"","dialect":"","dialect_note":"","better":"...","better_tr":"...","note":"","steps_done":[],"task_done":false}`;
 }
+// Еркін чат екі сұраныспен жүреді (қатар): 1) жауап — қарапайым мәтін, 2) грамматика тексеру — шағын JSON.
+// Осылай ұзын жауап JSON-ды бұзбайды, ал грамматика түзету әрдайым жұмыс істейді.
+function freeAnswerPrompt(msg) {
+  const ln = userLangAI();
+  return `You are Barys — a warm, cheerful snow-leopard cub AND a capable, knowledgeable AI assistant inside a Kazakh-learning app ("TilDos"). The learner's own language is ${ln}; level: ${userLevelAI()}${appState.name ? `; name: ${appState.name}` : ""}.
+
+The learner can ask you ANYTHING: Kazakh grammar and vocabulary, translations, homework, facts, science, history, advice, writing help, coding, planning, or just chat. Answer every request fully, accurately and helpfully, like a top assistant — no artificial length limit (short for simple questions, complete and well structured for complex ones). If a web search tool is available, use it for current information (weather, news, prices, dates). If you cannot verify live data, say so in one short sentence and still help as much as you can. Follow normal safety rules; never refuse a topic just because it is not about Kazakh.
+
+LANGUAGE OF THE ANSWER:
+- If the learner wrote in Kazakh, answer in clear Kazakh suited to their level (add short ${ln} glosses in parentheses for hard words).
+- If the learner wrote in another language, or asks for an explanation or translation, answer in that language and add Kazakh examples with translations when relevant.
+- If the learner names the answer language, use it.
+
+STYLE: friendly and lively, at most one emoji. Short paragraphs separated by blank lines; "- " bullets for lists; **bold** for key words; no headings, no tables, no code fences unless asked for code. If the learner's message is in Kazakh and has mistakes, still answer the question first; the grammar corrections are shown separately by the app, so do not list them unless the learner asked you to check or explain a text.
+
+Conversation so far:
+${C.hist.slice(-24).map(h => (h.r === "ai" ? "YOU: " : "LEARNER: ") + h.t).join("\n")}
+Learner's latest message: """${msg}"""
+
+Write only your answer.`;
+}
+function freeCheckPrompt(msg) {
+  const ln = userLangAI();
+  return `You are a precise Kazakh grammar checker for a learner whose own language is ${ln} (level: ${userLevelAI()}). Check ONLY this message written by the learner: """${msg}"""
+
+Look for real Kazakh mistakes: case and possessive endings, plural, verb forms and tenses, vowel harmony (сингармонизм), consonant assimilation (ға/қа, да/та, дан/тан), word order, word choice, Russian words where a common Kazakh word exists, missing Kazakh letters (ә ғ қ ң ө ұ ү һ і), politeness (сіз/сен). Regional dialect words are NOT mistakes. If the message is not Kazakh, or has no mistakes, return an empty errors list and corrected "".
+For each mistake: wrong form, right form, and a short "why" in ${ln}${ln === "Kazakh" ? " (simple Kazakh)" : ""}. corrected = the whole message rewritten correctly. dialect = regional dialect name in Kazakh ("Батыс", "Оңтүстік", "Солтүстік", "Шығыс") if shown, else ""; dialect_note = literary equivalents. better = one more natural way to say it in Kazakh ("" if not needed); better_tr = its ${ln} translation ("" if the learner's language is Kazakh).
+
+Reply with JSON only, no code fences:
+{"errors":[{"wrong":"...","right":"...","why":"..."}],"corrected":"","dialect":"","dialect_note":"","better":"","better_tr":""}`;
+}
+// Бір айналым: жауап + тексеру қатар жүреді
+async function freeTurn(msg) {
+  const [a, c] = await Promise.allSettled([zText(freeAnswerPrompt(msg), true), zai(freeCheckPrompt(msg))]);
+  if (a.status === "rejected") throw a.reason;
+  if (!a.value) throw { code: "parse" };
+  const ck = c.status === "fulfilled" && c.value && typeof c.value === "object" ? c.value : {};
+  const reply = a.value, kzc = (reply.match(/[әіңғүұқөһӘІҢҒҮҰҚӨҺ]/g) || []).length, isKk = kzc >= Math.max(2, reply.length / 60);
+  return { reply, reply_tr: "", lang: isKk ? "kk" : "other", lazyTr: isKk && uiL() !== "kk", errors: Array.isArray(ck.errors) ? ck.errors : [], corrected: ck.corrected || "",
+    dialect: ck.dialect || "", dialect_note: ck.dialect_note || "", better: ck.better || "", better_tr: ck.better_tr || "", note: "" };
+}
+// Аударманы тек түймені басқанда сұраймыз (жауап жылдам шығады)
+const translatePrompt = t => `Translate this Kazakh text into ${userLangAI()}. Keep the line breaks and bullet marks. Output only the translation.\n\n${t}`;
 function finalPrompt() {
   const s = C.s, free = !s.steps.length, ln = userLangAI();
   return `You are Barys, a kind Kazakh teacher. A learner whose own language is ${ln} (level: ${userLevelAI()}) just did a role-play in Kazakh.
@@ -854,17 +943,40 @@ Write all feedback in ${ln}. completed: was the practical task achieved. score 0
 JSON only, no markdown:
 {"completed":true,"score":80,"summary":"...","strengths":["..."],"review":[{"kz":"...","tr":"..."}],"tip":"..."}`;
 }
-function parseJ(x) { const s = String(x || ""), i = s.indexOf("{"), j = s.lastIndexOf("}"); if (i < 0 || j < i) throw { code: "parse" }; return JSON.parse(s.slice(i, j + 1)); }
-async function zai(prompt) {
+function parseJ(x, loose) {
+  const s = String(x || ""), i = s.indexOf("{"), j = s.lastIndexOf("}");
+  try { if (i < 0 || j < i) throw 0; return JSON.parse(s.slice(i, j + 1)); }
+  catch (e) {
+    // Модель JSON орнына қарапайым мәтін жіберсе — жауап ретінде көрсетеміз (еркін чатта)
+    if (loose && s.trim()) {
+      // Қысқарып қалған JSON-нан "reply" мәтінін алып, таза мәтін ретінде береміз
+      const m = s.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)/);
+      let txt = s.replace(/^\s*```\w*|```\s*$/g, "").trim();
+      if (m) { try { txt = JSON.parse('"' + m[1].replace(/\\$/, "") + '"'); } catch (e2) { txt = m[1].replace(/\\n/g, "\n").replace(/\\"/g, '"'); } }
+      return { reply: txt, reply_tr: "", errors: [], lang: "other", steps_done: [], task_done: false };
+    }
+    throw { code: "parse" };
+  }
+}
+async function zText(prompt, search) {
+  if (zserver) {
+    const r = await fetch("api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt, plain: true, search: !!search }) });
+    if (!r.ok) { let d = ""; try { d = (await r.json()).detail || ""; } catch (e) {} throw { code: r.status === 429 ? "rate_limited" : "server", detail: d }; }
+    const j = await r.json(); return String(j.text || "").trim();
+  }
+  if (zsample) { const r = await zsample(prompt, { cache: false }); return String(r.text || "").trim(); }
+  throw { code: "no_ai" };
+}
+async function zai(prompt, loose) {
   if (zserver) {
     const r = await fetch("api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }) });
     if (!r.ok) { let d = ""; try { d = (await r.json()).detail || ""; } catch (e) {} throw { code: r.status === 429 ? "rate_limited" : "server", detail: d }; }
-    const j = await r.json(); return parseJ(j.text);
+    const j = await r.json(); return parseJ(j.text, loose);
   }
   if (zsample) {
     const o = { cache: false };
     if (typeof zsample.json === "function") { try { const v = await zsample.json(prompt, o); if (v && typeof v === "object") return v; } catch (e) { if (e && e.code && e.code !== "parse") throw e; } }
-    const r = await zsample(prompt, o); return parseJ(r.text);
+    const r = await zsample(prompt, o); return parseJ(r.text, loose);
   }
   throw { code: "no_ai" };
 }
@@ -876,6 +988,26 @@ const DIALECT_MARKS = [
   { name: "Оңтүстік", words: { "ұка": "іні", "апке": "апа (әпке)", "әпке": "апа", "келатыр": "келе жатыр", "баратыр": "бара жатыр", "келатырмын": "келе жатырмын", "баратырмын": "бара жатырмын" } },
   { name: "Батыс", words: { "қойсиш": "қойшы", "қойш": "қойшы" } }
 ];
+// Демо режимдегі қарапайым грамматика тексеруі: буын үндестігі (сингармонизм) жалғауларда
+const H_BACK = "аоұы", H_FRONT = "әеөүі";
+const H_SUF = [["дан", "ден"], ["тан", "тен"], ["лар", "лер"], ["дар", "дер"], ["тар", "тер"], ["ға", "ге"], ["қа", "ке"], ["да", "де"], ["та", "те"], ["ым", "ім"], ["ың", "ің"]];
+function harmonyFix(tok) {
+  const w = tok.replace(/^[^а-яәғқңөұүһіё]+|[^а-яәғқңөұүһіё]+$/gi, "");
+  if (w.length < 4 || w[0] !== w[0].toLowerCase() || /стан$/i.test(w)) return null;
+  for (const [b, f] of H_SUF) {
+    for (const [suf, alt, wantFront] of [[b, f, false], [f, b, true]]) {
+      if (!w.endsWith(suf)) continue;
+      const stem = w.slice(0, -suf.length);
+      if (stem.length < 2) continue;
+      let v = ""; for (const ch of stem) if (H_BACK.includes(ch) || H_FRONT.includes(ch)) v = ch;
+      if (!v) continue;
+      const stemFront = H_FRONT.includes(v);
+      // жалғау сөздің жуан/жіңішкелігіне сай келмесе — қате
+      if (stemFront !== wantFront) return { wrong: w, right: stem + alt, why: `Буын үндестігі: «${stem}» сөзі ${stemFront ? "жіңішке" : "жуан"} айтылады, сондықтан жалғау «-${alt}» болады.` };
+    }
+  }
+  return null;
+}
 // Демо режимдегі еркін әңгіме: тақырыпқа қарай жауап таңдайды, қайталанбайды
 const FREE_TOPICS = [
   { kw: ["сәлем", "атым", "танысқа", "есімім"], r: [X("Танысқаныма қуаныштымын! Сен қайда тұрасың?", "Очень приятно познакомиться! Где ты живёшь?"), X("Қош келдің! Қазақша сөйлегенің маған ұнайды. Бүгін не істедің?", "Добро пожаловать! Мне нравится, что ты говоришь по-казахски. Что ты сегодня делал(а)?")] },
@@ -911,8 +1043,16 @@ function offline(msg) {
     if (RU_KZ[w]) errors.push({ wrong: w, right: RU_KZ[w], why: "Бұл орыс сөзі — қазақшаға батыл көшіңіз!" });
     else if (MISS_KZ[w]) errors.push({ wrong: w, right: MISS_KZ[w], why: "Қазақ әріптерін (ә, қ, ң, ұ, ү, і) ұмытпаңыз — сонда сөйлеу табиғи шығады." });
   });
-  return { reply: rep.kz, reply_tr: m(rep), errors: errors.slice(0, 3), dialect, dialect_note: notes.join(", "),
-    note: dialect ? "Демо режимде Барыс әдеби тілде жауап береді. Диалектіңізбен жауап беруі үшін Claude кілтін қосыңыз." : "",
+  const toks = msg.split(/\s+/); let corrected = "";
+  toks.forEach(t => { const f = harmonyFix(t); if (f && !errors.some(e => e.wrong === f.wrong)) errors.push(f); });
+  if (errors.length) {
+    corrected = toks.map(t => { const e = errors.find(x => t.toLowerCase().includes(x.wrong.toLowerCase())); return e ? t.replace(new RegExp(e.wrong, "i"), e.right) : t; }).join(" ");
+    if (corrected === msg) corrected = "";
+  }
+  const openQ = free && !FREE_TOPICS.some(t => t.kw.some(k => low.includes(k))) && /\?|қалай|неге|қанша|кім |қайда|не үшін|как |почему|что |зачем|what|why|how |who |where|nasıl|neden|nima/i.test(msg);
+  return { reply: rep.kz, reply_tr: m(rep), corrected, errors: errors.slice(0, 3), dialect, dialect_note: notes.join(", "),
+    note: openQ ? "Демо режимде еркін сұрақтарға толық жауап бере алмаймын. Нағыз ИИ жауаптары үшін Claude API кілтін қосыңыз."
+      : dialect ? "Демо режимде Барыс әдеби тілде жауап береді. Диалектіңізбен жауап беруі үшін Claude кілтін қосыңыз." : "",
     better: h.kz, better_tr: m(h), steps_done: [...C.done], task_done: s.steps.length > 0 && C.done.size === s.steps.length, offline: true };
 }
 async function send() {
@@ -922,13 +1062,20 @@ async function send() {
   if (C.hints) { C.hints = false; renderHints(); }
   const fb = addMe(msg); let r;
   setTimeout(() => { if (C && C.busy) showTyping(); }, 400);
-  try { r = hasAI() ? await zai(turnPrompt(msg)) : offline(msg); }
+  try { r = hasAI() ? (C.s.id === "free" ? await freeTurn(msg) : await zai(turnPrompt(msg))) : offline(msg); }
   catch (e) {
     if (e && e.code === "not_granted") zsample = null;
     r = offline(msg);
     r.note = e && e.code === "rate_limited" ? "ИИ бос емес, сәл күтіңіз — демо жауап көрсетілді."
       : e && e.code === "parse" ? "Claude жауабын оқи алмадым — демо жауап көрсетілді. Қайта жазып көріңіз."
       : "ИИ жауап бермеді — демо жауап көрсетілді." + (e && e.detail ? " Себебі: " + e.detail : "");
+    // Еркін чатта дұрыс емес «демо» жауап орнына шынайы түсініктеме береміз (грамматика тексеруі офлайн қалады)
+    if (C.s.id === "free") {
+      const why = e && e.code === "rate_limited" ? "Сұраныс тым көп — 10–20 секундтан кейін қайта жазыңыз."
+        : e && e.code === "parse" ? "Жауап толық келмеді — сұрақты қайта жіберіп көріңіз."
+        : "Қазір ИИ-мен байланыс жоқ" + (e && e.detail ? " (" + String(e.detail).slice(0, 160) + ")" : "") + ". Бір минуттан кейін қайта жазып көріңіз.";
+      r.reply = "Кешіріңіз, сұрағыңызға жауап ала алмадым 😔\n" + why; r.reply_tr = ""; r.lang = "kk"; r.lazyTr = false; r.note = "";
+    }
     console.warn("[Барыс ИИ]", e);
   }
   C.hist.push({ r: "me", t: msg });
@@ -940,7 +1087,7 @@ async function send() {
   const reply = String(r.reply || "…"); C.hist.push({ r: "ai", t: reply });
   saveFree();
   setTimeout(() => {
-    addAI(reply, r.reply_tr, r.offline ? (errs ? "care" : "idle") : (errs ? "care" : "joy"));
+    addAI(reply, r.reply_tr, r.offline ? (errs ? "care" : "idle") : (errs ? "care" : "joy"), { noSpeak: r.lang === "other", lazyTr: !!r.lazyTr });
     mood("#nav-mob-ai,#nav-desk-ai", "idle");
     renderMis(); renderTurns(); C.busy = false; $("send").disabled = false;
     if (C.s.id !== "free" && C.turns >= MAXT) setTimeout(finish, 900);

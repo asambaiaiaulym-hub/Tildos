@@ -6,6 +6,8 @@ const path = require("path");
 const { loadEnv, ROOT } = require("./env");
 loadEnv();
 const { askClaude, hasKey, getModel } = require("./claude");
+const ttsMod = require("./tts");
+let ttsFailStreak = 0; // қатар сәтсіздіктер: интернет жоқ болса, клиентке tts:false айтамыз
 
 const APP_DIR = path.join(ROOT, "app");
 const MIME = {
@@ -46,16 +48,32 @@ function createServer() {
       const url = new URL(req.url, "http://x");
       if (url.pathname === "/api/health" && req.method === "GET") {
         // ai: кілт бар ма; tts: серверлік дауыс жоқ (браузер дауысы қолданылады)
-        return sendJson(res, 200, { ok: true, ai: hasKey(), model: hasKey() ? getModel() : "", tts: false });
+        return sendJson(res, 200, { ok: true, ai: hasKey(), model: hasKey() ? getModel() : "", tts: ttsMod.enabled() && ttsFailStreak < 3 });
+      }
+      if (url.pathname === "/api/tts") {
+        if (req.method !== "POST") return sendJson(res, 405, { error: "POST керек" });
+        if (!ttsMod.enabled()) return sendJson(res, 503, { error: "TTS өшірулі" });
+        let b;
+        try { b = JSON.parse(await readBody(req)); } catch (e) { return sendJson(res, e.status || 400, { error: "JSON қате" }); }
+        if (!b || typeof b.text !== "string" || !b.text.trim()) return sendJson(res, 400, { error: "text керек" });
+        try {
+          const mp3 = await ttsMod.speak(b.text, { slow: !!b.slow });
+          ttsFailStreak = 0;
+          res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": mp3.length, "Cache-Control": "private, max-age=86400" });
+          return res.end(mp3);
+        } catch (e) {
+          ttsFailStreak++; console.error("  [TTS] " + e.message);
+          return sendJson(res, e.status || 502, { error: "Дауыс жасалмады", detail: e.message });
+        }
       }
       if (url.pathname === "/api/ai") {
         if (req.method !== "POST") return sendJson(res, 405, { error: "POST керек" });
         if (!hasKey()) return sendJson(res, 503, { error: "CLAUDE_API_KEY .env файлында орнатылмаған" });
-        let prompt;
-        try { prompt = JSON.parse(await readBody(req)).prompt; } catch (e) { return sendJson(res, e.status || 400, { error: "JSON қате" }); }
+        let prompt, plain = false, search = false;
+        try { const b = JSON.parse(await readBody(req)); prompt = b.prompt; plain = !!b.plain; search = !!b.search; } catch (e) { return sendJson(res, e.status || 400, { error: "JSON қате" }); }
         if (!prompt || typeof prompt !== "string") return sendJson(res, 400, { error: "prompt керек" });
         try {
-          const text = await askClaude(prompt);
+          const text = await askClaude(prompt, plain ? (Number(process.env.CLAUDE_MAX_TOKENS) || 4096) : undefined, { plain, search });
           return sendJson(res, 200, { text });
         } catch (e) {
           console.error("  [Claude] " + e.message);

@@ -468,6 +468,9 @@ const I18N_ROWS = [
 
 // ---------- Қосымша жолдар (чат, аккаунт, жағдаят атаулары) ----------
 I18N_ROWS.push(
+  ["Түзетілген нұсқа:", "Исправленный вариант:", "Corrected version:", "Düzeltilmiş hâli:", "Tuzatilgan variant:", "Оңдолгон нускасы:", "更正后的句子："],
+  ["Барыстан кез келген нәрсені сұра. Қазақша жазсаң — қателерді түзетіп беремін.", "Спроси Барыса о чём угодно. Если пишешь по-казахски — я исправлю ошибки.", "Ask Barys anything. When you write in Kazakh I'll correct your mistakes.", "Barıs'a her şeyi sor. Kazakça yazarsan hataları düzeltirim.", "Barisdan istalgan narsani so'ra. Qozoqcha yozsang — xatolarni tuzatib beraman.", "Барыстан каалаган нерсени сура. Казакча жазсаң — каталарды оңдоп берем.", "可以问巴雷斯任何问题。你用哈萨克语写，我会帮你改错。"],
+  ["Демо режимде еркін сұрақтарға толық жауап бере алмаймын. Нағыз ИИ жауаптары үшін Claude API кілтін қосыңыз.", "В демо-режиме я не могу полностью отвечать на любые вопросы. Для настоящих ответов ИИ подключите ключ Claude API.", "In demo mode I can't fully answer open questions. Add a Claude API key for real AI answers.", "Demo modunda serbest sorulara tam yanıt veremem. Gerçek yapay zekâ yanıtları için Claude API anahtarını ekle.", "Demo rejimida erkin savollarga to'liq javob bera olmayman. Haqiqiy AI javoblari uchun Claude API kalitini qo'shing.", "Демо режимде эркин суроолорго толук жооп бере албайм. Чыныгы ЖИ жооптору үчүн Claude API ачкычын кошуңуз.", "演示模式下我无法完整回答开放问题。要获得真正的 AI 回答，请添加 Claude API 密钥。"],
   ["Бұл тіл браузерде қолдау таппайды", "Этот язык не поддерживается браузером", "This language is not supported by the browser", "Bu dil tarayıcıda desteklenmiyor", "Bu til brauzerda qo'llab-quvvatlanmaydi", "Бул тилди браузер колдобойт", "浏览器不支持这种语言"],
   ["Қайта айту үшін микрофонды басыңыз", "Нажмите на микрофон, чтобы сказать ещё раз", "Press the microphone to speak again", "Tekrar söylemek için mikrofona bas", "Qayta aytish uchun mikrofonni bosing", "Кайра айтуу үчүн микрофонду басыңыз", "再说一次请点击麦克风"],
   ["TilDos — сәлемдесу", "TilDos — приветствие", "TilDos — welcome", "TilDos — karşılama", "TilDos — salomlashish", "TilDos — саламдашуу", "TilDos — 欢迎"],
@@ -489,6 +492,8 @@ I18N_ROWS.push(
 
 // Сандары немесе өзгермелі мәтіні бар сөйлемдер: [RegExp, [ru, en, tr, uz, ky, zh]]
 const I18N_PAT = [
+  [/^Буын үндестігі: «(.+)» сөзі жіңішке айтылады, сондықтан жалғау «(.+)» болады\.$/, ["Гармония гласных: слово «$1» произносится мягко, поэтому окончание — «$2».", "Vowel harmony: “$1” is a front-vowel word, so the ending is “$2”.", "Ünlü uyumu: «$1» kelimesi ince okunur, bu yüzden ek «$2» olur.", "Singarmonizm: «$1» so'zi yumshoq aytiladi, shuning uchun qo'shimcha «$2» bo'ladi.", "Ыргакташуу: «$1» сөзү ичке айтылат, ошондуктан жалгоо «$2» болот.", "元音和谐：“$1”是前元音词，所以词尾用“$2”。"]],
+  [/^Буын үндестігі: «(.+)» сөзі жуан айтылады, сондықтан жалғау «(.+)» болады\.$/, ["Гармония гласных: слово «$1» произносится твёрдо, поэтому окончание — «$2».", "Vowel harmony: “$1” is a back-vowel word, so the ending is “$2”.", "Ünlü uyumu: «$1» kelimesi kalın okunur, bu yüzden ek «$2» olur.", "Singarmonizm: «$1» so'zi qattiq aytiladi, shuning uchun qo'shimcha «$2» bo'ladi.", "Ыргакташуу: «$1» сөзү жоон айтылат, ошондуктан жалгоо «$2» болот.", "元音和谐：“$1”是后元音词，所以词尾用“$2”。"]],
   [/^· (.+)$/, ["· $1", "· $1", "· $1", "· $1", "· $1", "· $1"]],
   [/^Қазақ тіліне тән 9 әріп: (.+)$/, ["9 букв, характерных для казахского: $1", "The 9 letters special to Kazakh: $1", "Kazakçaya özgü 9 harf: $1", "Qozoq tiliga xos 9 harf: $1", "Казак тилине мүнөздүү 9 тамга: $1", "哈萨克语特有的9个字母：$1"]],
   [/^(\d+)-БӨЛІМ$/, ["РАЗДЕЛ $1", "UNIT $1", "BÖLÜM $1", "$1-BO'LIM", "$1-БӨЛҮМ", "第$1单元"]],

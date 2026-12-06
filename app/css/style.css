@@ -421,3 +421,22 @@ html.dark .vc-hint { color: #9DB4D3; }
 .alpha-big { font-size: 56px; font-weight: 900; line-height: 1; min-width: 96px; letter-spacing: -1px; }
 .alpha-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
 .alpha-btn { padding-left: 0; padding-right: 0; }
+
+/* Чат: көп жолды жауаптар және түзетілген нұсқа */
+.bub .tx { white-space: pre-wrap; word-break: break-word; }
+.ai .col { max-width: 100%; }
+.fb .cor { margin-top: 6px; padding: 7px 10px; border-radius: 12px; background: #E8F7EE; color: #166534; font-size: 13px; font-weight: 700; }
+html.dark .fb .cor { background: #12361F; color: #86EFAC; }
+
+.bub.rich { font-weight: 600; line-height: 1.55; font-size: 15px; align-items: flex-start; }
+.bub.rich .tx { flex: 1; min-width: 0; }
+.bub .tx p { margin: 0; }
+.bub .tx ul { margin: 4px 0 4px 18px; padding: 0; list-style: disc; }
+.bub .tx li { margin: 2px 0; padding-left: 2px; }
+.bub .tx .gap { height: 9px; }
+.bub .tx b { font-weight: 900; }
+.bub .tx code { background: rgba(46,124,246,.12); padding: 1px 6px; border-radius: 6px; font-size: .92em; }
+.m.ai .tr { font-size: 13px; font-weight: 600; line-height: 1.5; padding: 8px 12px; margin-top: 4px; border-radius: 12px; background: rgba(255,255,255,.7); color: #4B5F7E; }
+.m.ai .tr p { margin: 0; } .m.ai .tr ul { margin: 3px 0 3px 18px; padding: 0; list-style: disc; } .m.ai .tr .gap { height: 6px; }
+html.dark .m.ai .tr { background: rgba(255,255,255,.06); color: #B4C4DC; }
+.m.ai.typing .bub { padding: 12px 16px; }

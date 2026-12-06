@@ -45,3 +45,11 @@ test("app/ қалтасынан тыс файлдарға (.env) кіруге б
   const r2 = await fetch(base + "/%2e%2e/.env");
   assert.notStrictEqual(r2.status, 200);
 });
+
+// Қазақша TTS: мәтін бөліктерге бөлінеді, әр бөлік шектен аспайды
+test("tts chunk splits long text", () => {
+  const { chunk } = require("../server/tts");
+  const parts = chunk("Сәлем! " + "Бұл өте ұзын сөйлем болады ".repeat(20));
+  assert.ok(parts.length > 1);
+  assert.ok(parts.every(p => p.length <= 190));
+});

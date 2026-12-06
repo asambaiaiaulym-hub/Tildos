@@ -19,6 +19,10 @@ const modelList = () => [...new Set([(process.env.CLAUDE_MODEL || "").trim(), ..
 
 const SYSTEM = "You are Barys, the friendly snow-leopard tutor inside TilDos, an app for learning Kazakh. Follow the user's instructions exactly and reply with a single valid JSON object only — no markdown, no extra text.";
 
+// Еркін чат жауаптары (JSON емес, қарапайым мәтін)
+const SYSTEM_PLAIN = "You are Barys, a friendly snow-leopard cub and a capable AI assistant inside TilDos, an app for learning Kazakh. Answer the user's request completely and accurately, exactly following the instructions in the message. Reply with plain text only (no JSON).";
+let searchBroken = false; // веб-іздеу құралы қосылмаса — келесі сұраныстарда қолданбаймыз
+
 // fetch бар болса (Node 18+) — fetch, жоқ болса — https модулі (ескі Node үшін)
 function postJson(headers, bodyObj, timeoutMs = 45000) {
   const body = JSON.stringify(bodyObj);
@@ -49,25 +53,34 @@ function explain(status, raw) {
   return `Claude қатесі ${status}: ${msg}`;
 }
 
-async function callOnce(model, prompt, maxTokens) {
+async function callOnce(model, prompt, maxTokens, opts = {}) {
+  const body = { model, max_tokens: maxTokens, system: opts.plain ? SYSTEM_PLAIN : SYSTEM, messages: [{ role: "user", content: String(prompt).slice(0, 20000) }] };
+  if (opts.search) body.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }];
   return postJson(
     { "content-type": "application/json", "x-api-key": getKey(), "anthropic-version": "2023-06-01" },
-    { model, max_tokens: maxTokens, system: SYSTEM, messages: [{ role: "user", content: String(prompt).slice(0, 20000) }] }
+    body,
+    opts.search ? 90000 : 45000
   );
 }
 
-async function askClaude(prompt, maxTokens = Number(process.env.CLAUDE_MAX_TOKENS) || 1024) {
+async function askClaude(prompt, maxTokens = Number(process.env.CLAUDE_MAX_TOKENS) || 2048, opts = {}) {
   if (!hasKey()) throw Object.assign(new Error("CLAUDE_API_KEY .env файлында орнатылмаған"), { status: 503 });
   const models = workingModel ? [workingModel] : modelList();
   let last = null;
   for (const model of models) {
     let r;
-    try { r = await callOnce(model, prompt, maxTokens); }
+    const useSearch = !!opts.search && !searchBroken && process.env.CLAUDE_WEB_SEARCH !== "0";
+    try { r = await callOnce(model, prompt, maxTokens, { ...opts, search: useSearch }); }
     catch (e) {
       const m = e.code === "timeout" ? e.message
         : (e.code === "ENOTFOUND" || e.code === "EAI_AGAIN") ? "Интернетке қосылу жоқ: api.anthropic.com табылмады."
         : "Claude-қа қосылу мүмкін болмады: " + (e.code || e.message);
       throw Object.assign(new Error(m), { status: 502 });
+    }
+    // Веб-іздеу қосылмаған аккаунтта 400/403 — құралсыз қайталаймыз
+    if (useSearch && (r.status === 400 || r.status === 403) && /search|tool/i.test(r.text)) {
+      searchBroken = true; console.warn("  [Claude] веб-іздеу құралы қосылмаған — құралсыз жалғасамын");
+      try { r = await callOnce(model, prompt, maxTokens, { ...opts, search: false }); } catch (e) { throw Object.assign(new Error("Claude-қа қосылу мүмкін болмады: " + (e.code || e.message)), { status: 502 }); }
     }
     if (r.status >= 200 && r.status < 300) {
       if (workingModel !== model) { workingModel = model; console.log("  Барыс ИИ моделі: " + model); }
