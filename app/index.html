@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="kk" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TilDos — Барыспен бірге қазақша үйренейік</title>
+
+  <!-- Google Fonts: Nunito (Кириллица және қазақ әріптерін тамаша қолдайтын дөңгелек қаріп) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+
+  <script src="js/tailwind-config.js"></script>
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/barys.css" />
+  <link rel="stylesheet" href="css/onboarding.css" />
+</head>
+<body class="bg-white dark:bg-darkBg text-duoText dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- ==================== НЕГІЗГІ ҚОСЫМША ҚАҢҚАСЫ ==================== -->
+  <div id="main-app" class="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto">
+
+    <!-- 1. ДЕСКТОП БҮЙІРЛІК ПАНЕЛЬ (SIDEBAR) -->
+    <aside class="hidden lg:flex flex-col w-64 border-r-2 border-duoGray dark:border-darkBorder p-5 sticky top-0 h-screen justify-between bg-white dark:bg-darkBg z-20 shrink-0">
+      <div>
+        <!-- Логотип және Барыс маскоты -->
+        <div class="flex items-center gap-3 px-2 mb-7 cursor-pointer" onclick="switchTab('learn')">
+          <div id="sidebar-mascot-box" class="w-12 h-12 rounded-full overflow-hidden shrink-0">
+            <!-- SVG Барыс маскоты -->
+          </div>
+          <div>
+            <span class="text-2xl font-black tracking-tight text-duoGreen block leading-none">TilDos</span>
+            <span class="text-[11px] font-extrabold text-duoTextLight dark:text-slate-400">Барыспен қазақша</span>
+          </div>
+        </div>
+
+        <!-- Негізгі 5 бөлім (зиптегідей): Үйрену • Практика • Барыс ИИ • Сөздік • Профиль -->
+        <nav class="space-y-1.5">
+          <button onclick="switchTab('learn')" id="nav-desk-learn" class="nav-btn-desk w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-extrabold text-sm transition border-2 border-transparent">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10v11h6v-6h6v6h6V10z"/></svg>
+            <span>Үйрену</span>
+          </button>
+
+          <button onclick="switchTab('prak')" id="nav-desk-prak" class="nav-btn-desk w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-extrabold text-sm transition border-2 border-transparent">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M2 10h3V7h3v10H5v-3H2zm20 0h-3V7h-3v10h3v-3h3zM9 11h6v2H9z"/></svg>
+            <span>Практика</span>
+          </button>
+
+          <button onclick="switchTab('ai')" id="nav-desk-ai" class="desk-ai">
+            <img class="barys-img barys-head bm-salem nav-face" data-mood="salem" src="img/barys/head-salem.png" alt="" draggable="false">
+            <span class="flex-1 min-w-0">
+              <span class="block font-black text-base leading-tight">Барыс ИИ</span>
+              <span class="block text-[11px] font-bold text-blue-100">Қазақша сөйлесу серігің</span>
+            </span>
+            <span class="px-1.5 rounded-full bg-duoRed text-white text-[10px] font-black border-2 border-white/70">AI</span>
+          </button>
+
+          <button onclick="switchTab('sozdik')" id="nav-desk-sozdik" class="nav-btn-desk w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-extrabold text-sm transition border-2 border-transparent">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h11l3 3v15H5zM8 8h8v2H8zm0 4h8v2H8zm0 4h5v2H8z"/></svg>
+            <span>Сөздік</span>
+            <span id="nav-mistakes-badge" class="hidden ml-auto px-2 py-0.5 text-[10px] font-black rounded-full bg-duoRed text-white">0</span>
+          </button>
+
+          <button onclick="switchTab('profile')" id="nav-desk-profile" class="nav-btn-desk w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-extrabold text-sm transition border-2 border-transparent">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21a8.5 8.5 0 0 1 17 0z"/></svg>
+            <span>Профиль</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Төменгі баптаулар: Theme + Sound + API Key -->
+      <div class="border-t-2 border-duoGray dark:border-darkBorder pt-4 space-y-2">
+        <div class="flex gap-2">
+          <button onclick="toggleTheme()" class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-darkCard hover:opacity-90 font-extrabold text-xs transition" title="Түнгі / Күндізгі режим">
+            <span id="theme-icon-desk"></span>
+            <span id="theme-label-desk">Түнгі</span>
+          </button>
+          <button onclick="toggleSound()" class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-darkCard hover:opacity-90 font-extrabold text-xs transition" title="Дыбыс">
+            <span id="sound-icon-desk"><i class=ico-speaker></i></span>
+            <span>Дыбыс</span>
+          </button>
+        </div>
+        <button onclick="openSettingsModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-duoGray dark:border-darkBorder text-xs font-extrabold text-duoTextLight dark:text-slate-400 hover:text-duoBlue transition">
+          <span></span>
+          <span>Claude API / Баптаулар</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 2. МОБИЛЬДІ ЖОҒАРҒЫ ПАНЕЛЬ -->
+    <header class="lg:hidden sticky top-0 z-30 bg-white/95 dark:bg-darkBg/95 backdrop-blur border-b-2 border-duoGray dark:border-darkBorder px-3.5 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2" onclick="switchTab('learn')">
+        <div id="mobile-mascot-box" class="w-9 h-9 rounded-full overflow-hidden shrink-0"></div>
+        <span class="text-lg font-black text-duoGreen">TilDos</span>
+      </div>
+
+      <!-- Мобильді индикаторлар -->
+      <div class="flex items-center gap-2.5 font-extrabold text-xs sm:text-sm">
+        <div class="flex items-center gap-1 text-duoOrange" title="Серия">
+          <span><i class=ico-flame></i></span><span class="stat-streak">1</span>
+        </div>
+        <div class="flex items-center gap-1 text-duoBlue" title="XP">
+          <span><i class=ico-bolt></i></span><span class="stat-xp">0</span>
+        </div>
+        <div class="flex items-center gap-1 text-duoYellowDark dark:text-duoYellow" title="Алтын теңге">
+          <span><i class=ico-coin></i></span><span class="stat-coins">50</span>
+        </div>
+        <div class="flex items-center gap-1 text-duoRed" onclick="switchTab('shop')" title="Жүректер">
+          <span><i class=ico-heart></i></span><span class="stat-hearts">5</span>
+        </div>
+        <button onclick="toggleTheme()" class="p-1.5 rounded-lg bg-slate-100 dark:bg-darkCard text-sm" title="Режим ауыстыру">
+          <span id="theme-icon-mob"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3. ОРТАЛЫҚ КОНТЕНТ ЖӘНЕ ОҢ ЖАҚ ВИДЖЕТТЕР -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- ДЕСКТОП ЖОҒАРҒЫ ИНДИКАТОРЛАР ПАНЕЛІ -->
+      <div class="hidden lg:flex items-center justify-between px-8 py-3.5 border-b-2 border-duoGray dark:border-darkBorder bg-white dark:bg-darkBg sticky top-0 z-20">
+        <div class="flex items-center gap-2">
+          <span class="px-3 py-1 rounded-xl bg-sky-100 dark:bg-sky-900/40 text-duoGreen font-extrabold text-xs">🇰🇿 Қазақ тілі</span>
+          <span id="double-xp-badge" class="hidden px-3 py-1 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-duoPurple font-extrabold text-xs"><i class=ico-bolt></i> 2X XP Белсенді!</span>
+          <span id="freeze-badge" class="hidden px-3 py-1 rounded-xl bg-sky-100 dark:bg-sky-900/40 text-duoBlue font-extrabold text-xs">Серия қорғалған</span>
+        </div>
+
+        <div class="flex items-center gap-6 font-extrabold">
+          <!-- Streak -->
+          <div class="flex items-center gap-1.5 text-duoOrange cursor-help" title="Күн сайынғы үздіксіз серия">
+            <span class="text-2xl"><i class=ico-flame></i></span>
+            <span class="stat-streak text-lg">1</span>
+          </div>
+          <!-- XP -->
+          <div class="flex items-center gap-1.5 text-duoBlue cursor-help" title="Жалпы тәжірибе ұпайы">
+            <span class="text-2xl"><i class=ico-bolt></i></span>
+            <span class="stat-xp text-lg">0</span>
+          </div>
+          <!-- Coins -->
+          <div class="flex items-center gap-1.5 text-duoYellowDark dark:text-duoYellow cursor-pointer hover:opacity-80" onclick="switchTab('shop')" title="Теңгелер (Дүкенге өту)">
+            <span class="text-2xl"><i class=ico-coin></i></span>
+            <span class="stat-coins text-lg">50</span>
+          </div>
+          <!-- Hearts -->
+          <div class="flex items-center gap-1.5 text-duoRed cursor-pointer hover:opacity-80" onclick="switchTab('shop')" title="Қалған жүректер">
+            <span class="text-2xl"><i class=ico-heart></i></span>
+            <span class="stat-hearts text-lg">5</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- КОНТЕНТ АЙМАҒЫ -->
+      <main class="flex-1 pb-28 lg:pb-12">
+
+        <!-- ==================== БӨЛІМ 1: «ҮЙРЕНУ» (LEARNING PATH + DAILY QUESTS) ==================== -->
+        <section id="tab-learn" class="tab-content max-w-5xl mx-auto px-4 pt-6 grid grid-cols-1 xl:grid-cols-12 gap-8">
+          
+          <!-- Сол жақ: Оқу жолы (8 баған) -->
+          <div class="xl:col-span-8 max-w-xl w-full mx-auto">
+            <div class="flex items-center gap-3 mb-6"><div id="learn-barys" class="w-28 h-28 sm:w-32 sm:h-32 shrink-0"></div><div id="barys-says" class="bg-white dark:bg-darkCard border-2 border-duoGray dark:border-darkBorder rounded-2xl rounded-bl-none px-4 py-3 text-sm font-bold"></div></div>
+            <!-- Жүректер азайғанда ескерту -->
+            <div id="low-hearts-banner" class="hidden mb-5 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border-2 border-duoRed flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="text-3xl"><i class=ico-heart></i></span>
+                <div>
+                  <h4 class="font-extrabold text-duoRed text-sm">Жүректеріңіз азайып қалды!</h4>
+                  <p class="text-xs font-semibold text-duoTextLight dark:text-slate-300">Сабақты жалғастыру үшін жүректерді толтырыңыз.</p>
+                </div>
+              </div>
+              <button onclick="switchTab('shop')" class="btn-3d btn-red px-4 py-2 rounded-xl font-extrabold text-xs shrink-0">
+                Дүкенге өту <i class=ico-heart></i>
+              </button>
+            </div>
+
+            <!-- Юниттер және сабақ түйіндері -->
+            <div id="learning-path-container" class="space-y-10 pb-10"></div>
+          </div>
+
+          <!-- Оң жақ: Күнделікті квесттер (Daily Quests) және Тұрмыстық диалогқа жылдам өту (4 баған) -->
+          <div class="xl:col-span-4 space-y-6">
+            <!-- Тұрмыстық диалогтар промо-карточкасы -->
+            <div class="rounded-3xl bg-gradient-to-br from-duoTeal to-sky-600 p-5 text-white shadow-[0_5px_0_#1E94D6]">
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-black">Кейс 2 • Сөйлесу</span>
+                <span class="text-2xl"></span>
+              </div>
+              <h3 class="text-xl font-black leading-snug">Тұрмыстық диалогтар тренажёрі</h3>
+              <p class="text-xs font-bold text-sky-50 mt-1.5 mb-4">
+                Кітапхана, асхана, жатақхана және көшеде қазақша еркін сөйлесіп, тілдік кедергіні жойыңыз!
+              </p>
+              <button onclick="switchTab('ai')" class="btn-3d bg-white text-sky-700 shadow-[0_3px_0_#DCEBFF] w-full py-2.5 rounded-xl font-black text-xs">
+                Барыспен сөйлесу
+              </button>
+            </div>
+
+            <!-- Күнделікті 3 Квест (Daily Quests) -->
+            <div class="border-2 border-duoGray dark:border-darkBorder rounded-3xl p-5 bg-white dark:bg-darkCard">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-black">Күнделікті квесттер</h3>
+                <span class="text-xs font-extrabold text-duoOrange">Бүгін</span>
+              </div>
+              <div id="daily-quests-container" class="space-y-4">
+                <!-- JS арқылы салынады -->
+              </div>
+            </div>
+
+            <!-- Апталық Лига мини-виджеті -->
+            <div class="border-2 border-duoGray dark:border-darkBorder rounded-3xl p-5 bg-white dark:bg-darkCard">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-lg font-black">Апталық Лига</h3>
+                <button onclick="switchTab('profile')" class="text-xs font-extrabold text-duoBlue hover:underline">Толығырақ</button>
+              </div>
+              <div class="flex items-center gap-3 mt-3">
+                <div id="mini-league-icon" class="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-900/30 flex items-center justify-center text-2xl"></div>
+                <div>
+                  <div id="mini-league-name" class="font-black text-base">Қола лигасы</div>
+                  <div class="text-xs font-bold text-duoTextLight dark:text-slate-400">Орыныңыз: <span id="mini-league-rank" class="text-duoGreen font-black">#4</span> (Топ-3 жоғарылайды)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== БӨЛІМ 2: «ПРАКТИКА» (зиптен) ==================== -->
+        <section id="tab-prak" class="tab-content hidden max-w-3xl mx-auto px-4 pt-6">
+          <div id="v-prak"></div>
+        </section>
+
+        <!-- ==================== БӨЛІМ 3: «БАРЫС ИИ» — тұрмыстық диалог серігі (зиптен) ==================== -->
+        <section id="tab-ai" class="tab-content hidden max-w-2xl mx-auto px-4 pt-4">
+          <div id="sc-strip" class="scs"></div>
+          <div id="mis"></div>
+
+          <div id="chatBox" class="pt-1 pb-2"><div class="log" id="log"></div></div>
+
+          <div id="chatUi" class="sticky bottom-[80px] lg:bottom-4 z-20 mt-2">
+            <div id="hints" class="hide mb-2 max-h-[40vh] overflow-y-auto"></div>
+            <div id="chatMeta" class="flex items-center justify-between gap-2 px-3 pb-1.5">
+              <span id="turns" class="text-[11px] font-bold text-duoTextLight dark:text-slate-400"></span>
+              <button id="fin" class="hide"></button>
+            </div>
+            <div class="inbar">
+              <button id="htog2" class="zic" title="Көмекші фразалар" aria-label="Көмекші фразалар">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zm-2 18h4v1a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1z"/></svg>
+              </button>
+              <button id="mic" class="zic hide" title="Дауыспен айту" aria-label="Дауыспен айту"><svg><use href="#micI"/></svg></button>
+              <textarea id="inp" rows="1" placeholder="Қазақша жазыңыз…" class="flex-1 resize-none px-2 py-2.5 bg-transparent font-bold text-[15px] focus:outline-none" style="max-height:130px"></textarea>
+              <button id="send" class="zsend" aria-label="Жіберу"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button>
+            </div>
+          </div>
+          <p id="modeL" class="hide"></p>
+
+          <div id="res" class="hide"></div>
+        </section>
+
+        <!-- ==================== БӨЛІМ 4: «СӨЗДІК» (зиптегі сөйлесу кітапшасы) ==================== -->
+        <section id="tab-sozdik" class="tab-content hidden max-w-4xl mx-auto px-4 pt-6">
+          <div id="v-sozdik"></div>
+        </section>
+        <!-- ==================== БӨЛІМ 4: «ДҮКЕН» (SHOP) ==================== -->
+        <section id="tab-shop" class="tab-content hidden max-w-3xl mx-auto px-4 pt-6">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <button onclick="switchTab('learn')" class="text-xs font-extrabold text-duoTextLight hover:text-duoBlue mb-1">← Артқа</button>
+              <h1 class="text-2xl sm:text-3xl font-black">TilDos Дүкені</h1>
+              <p class="text-sm font-semibold text-duoTextLight dark:text-slate-400 mt-1">Жинаған теңгелеріңізге пайдалы күшейткіштер сатып алыңыз</p>
+            </div>
+            <div class="px-4 py-2 rounded-2xl bg-sky-100 dark:bg-sky-900/40 border-2 border-duoYellow font-black text-lg text-duoYellowDark dark:text-duoYellow flex items-center gap-2">
+              <span><i class=ico-coin></i></span>
+              <span class="stat-coins">50</span>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <!-- 1. Жүректерді толтыру -->
+            <div class="border-2 border-duoGray dark:border-darkBorder rounded-3xl p-5 bg-white dark:bg-darkCard flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center text-4xl shrink-0"><i class=ico-heart></i></div>
+                <div>
+                  <h3 class="text-lg font-black">Жүректерді толықтыру</h3>
+                  <p class="text-xs font-semibold text-duoTextLight dark:text-slate-400 mt-0.5">Барлық 5 өмірді бірден қалпына келтіріп, оқуды үзіліссіз жалғастырыңыз.</p>
+                </div>
+              </div>
+              <button onclick="buyShopItem('hearts')" id="btn-buy-hearts" class="btn-3d btn-blue px-5 py-3 rounded-2xl font-black text-xs shrink-0">
+                <i class=ico-coin></i> 30 Сатып алу
+              </button>
+            </div>
+
+            <!-- 2. Серияны мұздату (Streak Freeze) -->
+            <div class="border-2 border-duoGray dark:border-darkBorder rounded-3xl p-5 bg-white dark:bg-darkCard flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-sky-100 dark:bg-sky-900/40 flex items-center justify-center text-4xl shrink-0"></div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-lg font-black">Серияны мұздату (Streak Freeze)</h3>
+                    <span id="shop-freeze-owned" class="hidden px-2 py-0.5 rounded-full bg-duoBlue text-white text-[10px] font-black">Белсенді</span>
+                  </div>
+                  <p class="text-xs font-semibold text-duoTextLight dark:text-slate-400 mt-0.5">Бір күн сабаққа кіре алмай қалсаңыз, күндік серияңыз (<i class=ico-flame></i>) сақталып қалады.</p>
+                </div>
+              </div>
+              <button onclick="buyShopItem('freeze')" id="btn-buy-freeze" class="btn-3d btn-blue px-5 py-3 rounded-2xl font-black text-xs shrink-0">
+                <i class=ico-coin></i> 50 Сатып алу
+              </button>
+            </div>
+
+            <!-- 3. Қос XP (Double XP Boost) -->
+            <div class="border-2 border-duoGray dark:border-darkBorder rounded-3xl p-5 bg-white dark:bg-darkCard flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center text-4xl shrink-0"><i class=ico-bolt></i></div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-lg font-black">Қос XP күшейткіші (2X XP)</h3>
+                    <span id="shop-doublexp-owned" class="hidden px-2 py-0.5 rounded-full bg-duoPurple text-white text-[10px] font-black">Белсенді</span>
+                  </div>
+                  <p class="text-xs font-semibold text-duoTextLight dark:text-slate-400 mt-0.5">Келесі 2 сабақ пен диалог үшін екі есе көп тәжірибе ұпайын алыңыз!</p>
+                </div>
+              </div>
+              <button onclick="buyShopItem('doublexp')" id="btn-buy-doublexp" class="btn-3d btn-purple px-5 py-3 rounded-2xl font-black text-xs shrink-0">
+                <i class=ico-coin></i> 40 Сатып алу
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== БӨЛІМ 5: «ПРОФИЛЬ» (зиптен, HTML стилінде) ==================== -->
+        <section id="tab-profile" class="tab-content hidden max-w-4xl mx-auto px-4 pt-6">
+          <div id="v-profil"></div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- 4. МОБИЛЬДІ ТӨМЕНГІ НАВИГАЦИЯ — зиптегі 5 бөлім, ортада Барыс ИИ -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-darkBg border-t-2 border-duoGray dark:border-darkBorder z-30" style="padding-bottom:env(safe-area-inset-bottom)">
+      <div class="mnav px-1">
+        <button onclick="switchTab('learn')" id="nav-mob-learn" class="nav-btn-mob rounded-xl font-extrabold text-[10px]">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10v11h6v-6h6v6h6V10z"/></svg>
+          <span>Үйрену</span>
+        </button>
+        <button onclick="switchTab('prak')" id="nav-mob-prak" class="nav-btn-mob rounded-xl font-extrabold text-[10px]">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10h3V7h3v10H5v-3H2zm20 0h-3V7h-3v10h3v-3h3zM9 11h6v2H9z"/></svg>
+          <span>Практика</span>
+        </button>
+        <button onclick="switchTab('ai')" id="nav-mob-ai" class="nav-btn-mob mob-ai font-extrabold text-[10px] text-duoTextLight dark:text-slate-400" aria-label="Барыс ИИ">
+          <span class="ai-ring"><img class="barys-img barys-head bm-salem nav-face" data-mood="salem" src="img/barys/head-salem.png" alt="" draggable="false"></span>
+          <span class="ai-sp">AI</span>
+          <span class="ai-lbl">Барыс ИИ</span>
+        </button>
+        <button onclick="switchTab('sozdik')" id="nav-mob-sozdik" class="nav-btn-mob rounded-xl font-extrabold text-[10px]">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h11l3 3v15H5zM8 8h8v2H8zm0 4h8v2H8zm0 4h5v2H8z"/></svg>
+          <span>Сөздік</span>
+        </button>
+        <button onclick="switchTab('profile')" id="nav-mob-profile" class="nav-btn-mob rounded-xl font-extrabold text-[10px]">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21a8.5 8.5 0 0 1 17 0z"/></svg>
+          <span>Профиль</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== GUIDEBOOK (ЕРЕЖЕЛЕР / СӨЗДІК АНЫҚТАМАЛЫҒЫ) МОДАЛЫ ==================== -->
+  <div id="guidebook-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-darkCard rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col border-2 border-duoGray dark:border-darkBorder shadow-md overflow-hidden">
+      <div class="p-5 border-b-2 border-duoGray dark:border-darkBorder flex items-center justify-between bg-blue-50 dark:bg-slate-800">
+        <div>
+          <span id="gb-unit-tag" class="text-xs font-black text-duoBlue">1-БӨЛІМ • GUIDEBOOK</span>
+          <h3 id="gb-title" class="text-xl font-black">Ережелер мен негізгі сөздер</h3>
+        </div>
+        <button onclick="closeGuidebook()" class="w-9 h-9 rounded-full bg-white dark:bg-darkCard font-black text-duoTextLight hover:text-duoRed">✕</button>
+      </div>
+      <div id="gb-content" class="p-5 overflow-y-auto space-y-4 text-sm">
+        <!-- JS арқылы толтырылады -->
+      </div>
+      <div class="p-4 border-t-2 border-duoGray dark:border-darkBorder">
+        <button onclick="closeGuidebook()" class="btn-3d btn-blue w-full py-3 rounded-2xl font-extrabold text-xs">Түсінікті!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== САБАҚ АЛДЫНДАҒЫ ПОП-АП ==================== -->
+  <div id="lesson-preview-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-40 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-darkCard rounded-3xl max-w-sm w-full p-6 text-center shadow-md border-2 border-duoGray dark:border-darkBorder">
+      <div id="modal-lesson-icon" class="w-20 h-20 rounded-full bg-duoGreen text-white text-4xl flex items-center justify-center mx-auto mb-4 shadow-[0_5px_0_#1F5FCC]">
+       
+      </div>
+      <span id="modal-unit-badge" class="text-xs font-extrabold text-duoGreen">1-БӨЛІМ • 1-САБАҚ</span>
+      <h3 id="modal-lesson-title" class="text-2xl font-black mt-1 mb-2">Сәлемдесу</h3>
+      <p id="modal-lesson-desc" class="text-sm font-semibold text-duoTextLight dark:text-slate-300 mb-6">Қазақша амандасу сөздерін үйренеміз.</p>
+      
+      <div class="flex flex-col gap-3">
+        <button onclick="startCurrentLesson()" class="btn-3d btn-green w-full py-3.5 rounded-2xl font-extrabold text-sm">
+          Бастау (+20 XP)
+        </button>
+        <button onclick="closeLessonModal()" class="btn-3d btn-white w-full py-3 rounded-2xl font-extrabold text-xs text-duoTextLight">
+          Жабу
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ИНТЕРАКТИВТІ ЖАТТЫҒУ ОЙНАТҚЫШЫ (LESSON PLAYER) ==================== -->
+  <div id="lesson-player" class="hidden fixed inset-0 bg-white dark:bg-darkBg z-50 flex flex-col">
+    <!-- Жоғарғы панель -->
+    <div class="max-w-3xl w-full mx-auto px-4 pt-5 pb-3 flex items-center gap-4">
+      <button onclick="confirmExitLesson()" class="text-duoGrayDark hover:text-duoText dark:hover:text-white text-2xl font-black p-1">✕</button>
+      <div class="flex-1 h-4 bg-duoGray dark:bg-darkBorder rounded-full overflow-hidden p-0.5">
+        <div id="lesson-progress-bar" class="progress-fill h-full bg-duoGreen rounded-full" style="width: 0%;"></div>
+      </div>
+      <div class="flex items-center gap-1.5 font-black text-duoRed text-lg">
+        <span id="player-heart-icon" class="text-2xl"><i class=ico-heart></i></span>
+        <span id="player-hearts-count">5</span>
+      </div>
+    </div>
+
+    <!-- Орталық сұрақ аймағы -->
+    <div class="flex-1 max-w-2xl w-full mx-auto px-4 py-3 flex flex-col justify-center overflow-y-auto">
+      <span id="q-type-label" class="text-xs font-extrabold text-duoBlue mb-2">Тапсырма</span>
+      
+      <!-- Барыс маскоты және сұрақ көпіршігі -->
+      <div class="flex items-start gap-3.5 mb-5">
+        <div id="player-mascot-container" class="w-24 h-24 sm:w-28 sm:h-28 -mt-3 shrink-0"></div>
+        <div class="border-2 border-duoGray dark:border-darkBorder rounded-2xl p-4 bg-white dark:bg-darkCard flex-1 shadow-xs">
+          <div class="flex items-start justify-between gap-2">
+            <h2 id="q-prompt-text" class="text-lg sm:text-xl font-black leading-snug">Сұрақ мәтіні</h2>
+            <button id="q-audio-btn" onclick="speakCurrentQuestionAudio()" class="hidden btn-3d btn-blue p-2.5 rounded-xl text-base shrink-0" title="Қазақша тыңдау">
+              <i class=ico-speaker></i>
+            </button>
+          </div>
+          <p id="q-sub-hint" class="text-xs font-bold text-duoTextLight dark:text-slate-400 mt-1 hidden"></p>
+        </div>
+      </div>
+
+      <!-- 5 түрлі интерактивті механика аймағы -->
+      <div id="q-interactive-area" class="w-full"></div>
+    </div>
+
+    <!-- Төменгі тексеру және кері байланыс панелі -->
+    <div id="lesson-footer" class="border-t-2 border-duoGray dark:border-darkBorder bg-white dark:bg-darkBg transition-colors duration-200">
+      <div class="max-w-3xl w-full mx-auto px-4 py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div id="feedback-box" class="hidden flex items-start gap-3 w-full sm:w-auto">
+          <div id="feedback-icon" class="w-11 h-11 rounded-full flex items-center justify-center text-xl font-black shrink-0 bg-white">✓</div>
+          <div>
+            <h3 id="feedback-title" class="text-lg font-black">Тамаша!</h3>
+            <p id="feedback-explanation" class="text-xs sm:text-sm font-bold mt-0.5">Түсіндірме</p>
+          </div>
+        </div>
+
+        <div id="footer-placeholder" class="hidden sm:block text-xs font-bold text-duoTextLight dark:text-slate-400">
+          Жауапты таңдап, «Тексеру» батырмасын басыңыз
+        </div>
+
+        <div class="w-full sm:w-auto flex gap-3">
+          <button id="btn-check-answer" onclick="checkAnswer()" disabled class="btn-3d btn-green w-full sm:w-44 py-3.5 rounded-2xl font-extrabold text-sm disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none">
+            Тексеру
+          </button>
+          <button id="btn-next-question" onclick="nextQuestion()" class="hidden btn-3d btn-green w-full sm:w-44 py-3.5 rounded-2xl font-extrabold text-sm">
+            Жалғастыру
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== САБАҚ СОҢЫНДАҒЫ ҚОРЫТЫНДЫ ЭКРАН ==================== -->
+  <div id="lesson-complete-screen" class="hidden fixed inset-0 bg-white dark:bg-darkBg z-50 flex flex-col items-center justify-center p-6 text-center">
+    <div class="max-w-md w-full">
+      <div id="complete-mascot-box" class="w-44 h-44 mx-auto mb-3 shrink-0"></div>
+      <h1 class="text-3xl font-black text-duoYellowDark dark:text-duoYellow mb-1">Ура! Сабақты бітірдік!</h1>
+      <p class="text-sm font-bold text-duoTextLight dark:text-slate-400 mb-6">Мен сенімен мақтанамын, досым! Күн сайын бір-бір қадам жасайық.</p>
+
+      <div class="grid grid-cols-3 gap-3 mb-7">
+        <div class="border-2 border-duoYellow bg-sky-50 dark:bg-sky-950/30 rounded-2xl p-3">
+          <div class="text-[10px] font-extrabold text-duoYellowDark dark:text-duoYellow">Тәжірибе</div>
+          <div id="summary-xp" class="text-2xl font-black text-duoYellowDark dark:text-duoYellow mt-1">+20</div>
+        </div>
+        <div class="border-2 border-duoGreen bg-sky-50 dark:bg-sky-950/30 rounded-2xl p-3">
+          <div class="text-[10px] font-extrabold text-duoGreenDark dark:text-duoGreen">Дұрыстық</div>
+          <div id="summary-accuracy" class="text-2xl font-black text-duoGreenDark dark:text-duoGreen mt-1">100%</div>
+        </div>
+        <div class="border-2 border-duoBlue bg-blue-50 dark:bg-blue-950/30 rounded-2xl p-3">
+          <div class="text-[10px] font-extrabold text-duoBlue">Сыйақы</div>
+          <div id="summary-coins" class="text-2xl font-black text-duoBlue mt-1">+15 <i class=ico-coin></i></div>
+        </div>
+      </div>
+
+      <button onclick="finishAndGoHome()" class="btn-3d btn-green w-full py-4 rounded-2xl font-extrabold text-sm">
+        Басты бетке оралу
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== БАПТАУЛАР / API КІЛТ МОДАЛЫ ==================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-darkCard rounded-3xl max-w-md w-full p-6 border-2 border-duoGray dark:border-darkBorder shadow-md">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-black">Қосымша баптаулары</h3>
+        <button onclick="closeSettingsModal()" class="font-black text-duoTextLight hover:text-duoRed">✕</button>
+      </div>
+      <div class="space-y-4 text-sm">
+        <div class="p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/50">
+          <div class="font-black text-sm mb-1">Claude API кілті</div>
+          <div id="ai-status" class="text-xs font-extrabold text-duoBlue mb-2">Тексеріліп жатыр…</div>
+          <p class="text-[11px] font-semibold text-duoTextLight dark:text-slate-400 leading-relaxed">
+            Кілт қауіпсіздік үшін браузерде емес, сервердегі <b>.env</b> файлында сақталады.
+            Жоба қалтасындағы <b>.env.example</b> файлын <b>.env</b> деп көшіріп, <b>CLAUDE_API_KEY=</b> жолына кілтіңізді жазыңыз да, қосымшаны START файлымен қайта іске қосыңыз.
+            Кілт болмаса да Барыс демо режимде жұмыс істейді.
+          </p>
+          <button id="ai-test-btn" class="btn-3d btn-blue w-full mt-3 py-2.5 rounded-xl font-extrabold text-xs disabled:opacity-50">Кілтті тексеру</button>
+          <p id="ai-test-res" class="text-xs font-bold mt-2 break-words"></p>
+        </div>
+        <div class="flex gap-3 pt-2">
+          <button onclick="closeSettingsModal()" class="btn-3d btn-green flex-1 py-3 rounded-xl font-extrabold text-xs">Түсінікті</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== АРНАЙЫ РАСТАУ МОДАЛЫ ==================== -->
+  <div id="custom-confirm-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-darkCard rounded-3xl max-w-sm w-full p-6 text-center shadow-md border-2 border-duoGray dark:border-darkBorder">
+      <div id="confirm-icon" class="text-5xl mb-3"></div>
+      <h3 id="confirm-title" class="text-xl font-black mb-2">Сенімдісіз бе?</h3>
+      <p id="confirm-message" class="text-sm font-semibold text-duoTextLight dark:text-slate-300 mb-6">Хабарлама</p>
+      <div class="flex gap-3">
+        <button onclick="closeConfirmModal()" class="btn-3d btn-white flex-1 py-3 rounded-xl font-extrabold text-xs">Бас тарту</button>
+        <button id="confirm-action-btn" class="btn-3d btn-red flex-1 py-3 rounded-xl font-extrabold text-xs">Растау</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ЗИП-МОДУЛЬДЕР ҮШІН: ЖАТТЫҒУ ОЙНАТҚЫШЫ, МОДАЛ, ИКОНКАЛАР ==================== -->
+  <div id="lesson"></div>
+  <div id="zmodal"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="xmark" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></symbol>
+      <symbol id="star" viewBox="0 0 24 24"><path d="m12 2.5 2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5-4.9-4.5 6.6-.8z" fill="currentColor"/></symbol>
+      <symbol id="spk" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+      <symbol id="micI" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+      <symbol id="headI" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="3" y="13" width="5" height="8" rx="2" fill="currentColor"/><rect x="16" y="13" width="5" height="8" rx="2" fill="currentColor"/></symbol>
+      <symbol id="bookI" viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z" fill="currentColor"/><path d="M9 3v7l2-1.5L13 10V3" fill="#fff" opacity=".85"/></symbol>
+      <symbol id="redoI" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="chatI" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="currentColor"/></symbol>
+    </defs>
+  </svg>
+  <!-- ==================== СӘЛЕМДЕСУ ЭКРАНЫ (тіл → аты + деңгей → Барыс қарсы алады) ==================== -->
+  <div id="onboard" class="hidden" role="dialog" aria-modal="true" aria-label="TilDos — сәлемдесу"></div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script src="js/data.js"></script>
+  <script src="js/barys.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/dict-i18n.js"></script>
+  <script src="js/barys-ai.js"></script>
+  <script src="js/onboarding.js"></script>
+  <script src="js/i18n-data.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/voice.js"></script>
+</body>
+</html>

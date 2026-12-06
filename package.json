@@ -1,0 +1,14 @@
+{
+  "name": "tildos",
+  "version": "2.0.0",
+  "description": "TilDos — Барыспен бірге қазақша үйренейік: тұрмыстық диалог тренажёрі (Claude API)",
+  "main": "server/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test tests/server.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

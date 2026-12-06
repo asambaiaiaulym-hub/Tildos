@@ -1,0 +1,78 @@
+/* =====================================================================
+   БАРЫС — реакция суреттері және анимациялар
+   Әр реакцияның өз «тірі» қозғалысы бар (rotate / translate қасиеттері),
+   ал ауысу мен секіру JS-тегі Web Animations арқылы (scale / translate).
+   ===================================================================== */
+.barys-img { display: block; user-select: none; -webkit-user-drag: none; }
+.barys-body {
+  width: 100%; height: 100%; object-fit: contain;
+  transform-origin: 50% 92%;
+  transform: rotate(var(--lookX, 0deg)) translateY(var(--lookY, 0px));
+  transition: transform .5s ease;
+  filter: drop-shadow(0 6px 8px rgba(30, 58, 95, .18));
+}
+.barys-head { width: 100%; height: 100%; object-fit: cover; border-radius: 9999px; }
+.barys-tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* Реакцияға сай тұрақты қозғалыс */
+.barys-body.bm-salem   { animation: bSalem 2.6s ease-in-out infinite; }
+.barys-body.bm-oilanu  { animation: bThink 3.2s ease-in-out infinite; }
+.barys-body.bm-mungaiu { animation: bSad 3.4s ease-in-out infinite; }
+.barys-body.bm-quanysh { animation: bHappy .8s ease-in-out infinite; }
+.barys-body.bm-tyndau  { animation: bGroove 1.1s ease-in-out infinite; }
+.barys-body.bm-tanqalu { animation: bWow 2s ease-in-out infinite; }
+.barys-head.bm-oilanu  { animation: bThink 3.2s ease-in-out infinite; }
+.barys-head.bm-quanysh { animation: bHappyHead 1s ease-in-out infinite; }
+
+@keyframes bSalem  { 0%,100% { rotate: 0deg; } 20% { rotate: -3deg; } 40% { rotate: 2deg; } 60% { rotate: -2deg; } 80% { rotate: 1deg; } }
+@keyframes bThink  { 0%,100% { rotate: -3deg; } 50% { rotate: 4deg; } }
+@keyframes bSad    { 0%,100% { translate: 0 0; } 50% { translate: 0 4px; } }
+@keyframes bHappy  { 0%,100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+@keyframes bHappyHead { 0%,100% { translate: 0 0; } 50% { translate: 0 -2px; } }
+@keyframes bGroove { 0%,100% { rotate: -3deg; translate: 0 0; } 50% { rotate: 3deg; translate: 0 -4px; } }
+@keyframes bWow    { 0%,70%,100% { translate: 0 0; } 75% { translate: -2px -3px; } 80% { translate: 2px -3px; } 85% { translate: -2px 0; } 90% { translate: 2px 0; } }
+
+/* Жұлдызшалар */
+.barys-spark {
+  position: fixed; z-index: 80; width: 12px; height: 12px; margin: -6px 0 0 -6px; pointer-events: none;
+  background: #5BB0FF;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: bSpark .9s ease-out forwards;
+}
+.barys-spark:nth-child(odd) { background: #FFC21A; }
+@keyframes bSpark {
+  0% { opacity: 0; transform: translate(0, 0) scale(.3) rotate(0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1) rotate(160deg); }
+}
+
+/* Барысты басқанда шығатын сөз */
+.barys-bubble {
+  position: fixed; z-index: 80; transform: translate(-50%, -100%);
+  background: #fff; color: #1E3A5F; border: 2px solid #DCE8F8; border-radius: 14px;
+  padding: 6px 12px; font-weight: 800; font-size: 13px; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 4px 0 #DCE8F8; animation: bBubble 1.7s ease forwards;
+}
+html.dark .barys-bubble { background: #12274A; color: #F1F5F9; border-color: #25406B; box-shadow: 0 4px 0 #25406B; }
+@keyframes bBubble { 0% { opacity: 0; translate: 0 8px; } 15%, 80% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -10px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .barys-body, .barys-head { animation: none !important; }
+  .barys-spark, .barys-bubble { display: none; }
+}
+
+/* Барыс өлшемдері (Практика, Барыс ИИ, нәтиже экрандары) */
+.barys-body.bf { border-radius: 0; }
+.barys-body.bf.mas { width: 110px; height: 110px; }
+.barys-body.bf.qm { width: 96px; height: 96px; }
+.barys-body.bf.bigm { width: 180px; height: 180px; margin: 0 auto; }
+.barys-body.bf.rhm { width: 150px; height: 150px; margin: 0 auto; }
+.barys-body.bf.prepm { width: 100px; height: 100px; margin: 0 auto 8px; }
+.barys-head.bf.mixm { width: 64px; height: 64px; background: rgba(255,255,255,.25); }
+#learn-barys { width: 112px; height: 112px; }
+#player-mascot-container { width: 96px; height: 96px; }
+#complete-mascot-box { width: 176px; height: 176px; }
+@media (min-width: 640px) {
+  #learn-barys { width: 128px; height: 128px; }
+  #player-mascot-container { width: 112px; height: 112px; }
+}
