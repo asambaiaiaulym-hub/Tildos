@@ -1,0 +1,17 @@
+# Render.com Blueprint: TilDos-ты интернетке шығару
+# CLAUDE_API_KEY мәнін Render өзі сұрайды (кілт GitHub-та сақталмайды)
+services:
+  - type: web
+    name: tildos
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: CLAUDE_API_KEY
+        sync: false
+      - key: CLAUDE_MODEL
+        value: claude-haiku-5-5
